@@ -13,7 +13,9 @@ impl Plugin {
     fn start(id: &str) -> Self {
         let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
         let engine = Engine::default();
-        let module = Module::from_file(&engine, plugins.join(id).join("decoder.wasm")).unwrap();
+        let files = ["decoder.wasm", "source.wasm"].map(|file| plugins.join(id).join(file));
+        let file = files.iter().find(|file| file.exists()).unwrap();
+        let module = Module::from_file(&engine, file).unwrap();
         let mut store = Store::new(&engine, ());
         let instance = Instance::new(&mut store, &module, &[]).unwrap();
         Self { store, instance }
@@ -113,4 +115,41 @@ fn plays_speex() {
         at += usize::from(length);
     }
     assert!((0.05..0.3).contains(&loudest), "{loudest}");
+}
+
+#[test]
+fn finds_radios() {
+    let mut plugin = Plugin::start("radios");
+    let mut asks = |body: Option<&str>| {
+        let reply = match body {
+            None => {
+                let question = br#"{"search":"a b","filters":{"genre":"rap"},"folder":null}"#;
+                let place = plugin.give(question);
+                plugin.call("power_ask", place)
+            }
+            Some(body) => {
+                let (head, head_size) = plugin.give(br#"{"status":200,"headers":{}}"#);
+                let (body, body_size) = plugin.give(body.as_bytes());
+                plugin.call("power_answer", (head, head_size, body, body_size))
+            }
+        };
+        String::from_utf8(reply).unwrap()
+    };
+    let servers = asks(None);
+    assert!(
+        servers.contains("https://all.api.radio-browser.info/json/servers"),
+        "{servers}"
+    );
+    let search = asks(Some(r#"[{"name":"de1.api.radio-browser.info"}]"#));
+    assert!(search.contains("https://de1.api.radio-browser.info/json/stations/search?name=a%20b&"));
+    assert!(search.contains("&tag=rap"), "{search}");
+    let station = r#"[{"stationuuid":"a-1","name":"One","url":"http://a/one","codec":"MP3"}]"#;
+    let found = asks(Some(station));
+    let expected = r#"{"items":[{"id":"a-1","name":"One","details":"MP3","address":"http://a/one","folder":false}]}"#;
+    assert_eq!(found, expected);
+    let played = plugin.open("power_played", b"a-1");
+    assert!(
+        played.contains("https://de1.api.radio-browser.info/json/url/a-1"),
+        "{played}"
+    );
 }

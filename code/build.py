@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compiles the plugins of formats, and puts the result with the licenses of what it contains in `plugins/`.
+"""Compiles the plugins of formats and sources, and puts the result with the licenses of what it contains in `plugins/`.
 
-    code/build.py            writes plugins/ID/decoder.wasm and NOTICES.txt
+    code/build.py            writes plugins/ID/decoder.wasm or source.wasm, and NOTICES.txt
     code/build.py --check    says whether those that are there come from this code
 
 It needs Rust, installed with rustup, and Python 3.11 or later. The same code gives the same files on every
@@ -20,6 +20,8 @@ PLUGINS = CODE.parent / "plugins"
 TARGET = "wasm32-unknown-unknown"
 LICENSE = re.compile(r"(licen[cs]e|copying|notice)", re.I)
 LINE = "=" * 80
+# By kind: the file with the code.
+MODULES = {"formats": "decoder.wasm", "sources": "source.wasm"}
 
 
 def run(*command, **options):
@@ -76,11 +78,12 @@ def main():
     different = []
     for description in sorted(PLUGINS.glob("*/plugin.json")):
         folder = description.parent
-        if json.loads(description.read_text(encoding="utf-8"))["kind"] != "formats":
+        name = MODULES.get(json.loads(description.read_text(encoding="utf-8"))["kind"])
+        if name is None:
             continue
         module = CODE / "target" / TARGET / "release" / f"{folder.name.replace('-', '_')}.wasm"
         files = {
-            "decoder.wasm": module.read_bytes(),
+            name: module.read_bytes(),
             "NOTICES.txt": notices(folder.name, packages).encode(),
         }
         for name, data in files.items():

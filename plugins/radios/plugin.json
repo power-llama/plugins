@@ -1,0 +1,52 @@
+{
+  "id": "radios",
+  "kind": "sources",
+  "name": "Radios",
+  "description": "Finds Internet radios by name, genre and country, the most popular ones first. The directory receives what is searched, and which radio plays from this window.",
+  "version": "1.0.0",
+  "interface": 3,
+  "license": "MIT",
+  "offers": [
+    "Radio Browser"
+  ],
+  "servers": [
+    "*.api.radio-browser.info"
+  ],
+  "translations": {
+    "fr": {
+      "name": "Radios",
+      "description": "Trouve des radios sur Internet par nom, genre et pays, les plus écoutées d'abord. L'annuaire reçoit ce qui est cherché, et quelle radio est lancée depuis cette fenêtre.",
+      "offers": [
+        "Radio Browser"
+      ]
+    },
+    "de": {
+      "name": "Radiosender",
+      "description": "Findet Internetradios nach Name, Genre und Land, die beliebtesten zuerst. Das Verzeichnis erhält, wonach gesucht wird und welches Radio aus diesem Fenster gespielt wird.",
+      "offers": [
+        "Radio Browser"
+      ]
+    },
+    "es": {
+      "name": "Radios",
+      "description": "Encuentra radios de Internet por nombre, género y país, primero las más populares. El directorio recibe lo que se busca y qué radio se reproduce desde esta ventana.",
+      "offers": [
+        "Radio Browser"
+      ]
+    },
+    "ja": {
+      "name": "ラジオ",
+      "description": "名前、ジャンル、国からインターネットラジオを人気順に探します。検索した内容と、このウィンドウから再生したラジオがディレクトリに送られます。",
+      "offers": [
+        "Radio Browser"
+      ]
+    },
+    "zh-Hans": {
+      "name": "电台",
+      "description": "按名称、流派和国家查找网络电台，最受欢迎的排在最前。目录会收到搜索的内容，以及从此窗口播放的电台。",
+      "offers": [
+        "Radio Browser"
+      ]
+    }
+  }
+}

@@ -7,6 +7,7 @@ that others add on demand: visualizations, formats, sources, effects and picture
 | --- | --- |
 | [`midi`](plugins/midi) | MIDI files, with a sound bank |
 | [`modules`](plugins/modules) | the music of trackers: MOD, S3M, XM and IT |
+| [`radios`](plugins/radios) | Internet radios, from the directory Radio Browser |
 | [`speex`](plugins/speex) | Speex, a format for voices, in files and streams |
 | [`visualizations`](plugins/visualizations) | eight effects that follow the music |
 
@@ -18,7 +19,7 @@ everyone once it is stable.
 | | |
 | --- | --- |
 | `plugins/ID/` | a plugin: `plugin.json`, and its files. Its own `LICENSE` if it is not that of the repository |
-| `code/` | the Rust code of the plugins of formats, with its tests: `check` runs what is in `plugins/` |
+| `code/` | the Rust code of the plugins of formats and sources, with its tests: `check` runs what is in `plugins/` |
 | `packages/ID-VERSION.llama` | what players download: a zip file with a name of its own, that Power Llama installs when it opens it. Written by `build.py` |
 | `catalog.json` | the list that players read, with the size and the SHA-256 of each package. Written by `build.py` |
 
@@ -54,6 +55,7 @@ are promises to the versions already installed.
 | `version` | `X.Y.Z`. Each change needs a new one, or it would not reach those who have the plugin |
 | `interface` | the first version of the interface that suits the plugin (`INTERFACE`, in `src/plugins/package.rs` of the program). Older programs do not install it |
 | `formats` | for this kind only: what it plays. `signatures` are bytes, in hexadecimal, at a place of the first 2048 bytes of a file; one is enough. They win over the extension. `types` are the MIME types that desktops give to these files |
+| `servers` | for the sources only: those that the program asks for the plugin, shown before it is installed. `example.com`, or `*.example.com` for all that is below |
 | `offers` | for the other kinds: the names of what it brings |
 | `translations` | by code of a language, such as `fr` or `zh-Hans`: its `name`, `description` and `offers`. The others see English |
 
@@ -88,6 +90,40 @@ The signature of such a format is at 28, where the first packet is.
 
 In Rust, `code/decoder` does all this: a plugin implements `Decoder` or `Packets`.
 
+## Sources
+
+A source finds things to play: radios, or files kept online. It never reaches the network: it says what to ask, and
+the program asks for it, only the `servers` of its description, in `https`.
+
+`source.wasm` follows the rules of the formats above, with two seconds for each answer. It exports its `memory`, `power_alloc`, and:
+
+| | |
+| --- | --- |
+| `power_ask(place, size) -> answer` | takes a question, in JSON, and says what to do |
+| `power_answer(head, size, body, size) -> answer` | takes what a server answered to the last request, and says what to do next |
+| `power_played(place, size) -> answer` | only if the service wants to know what plays: takes the `id` of an item, and gives a request, whose answer is not read. It may come between a request and its answer |
+
+A question is `{"search": "jazz", "filters": {"genre": "rap"}, "folder": null}`. A new one replaces the one before, even without
+its answer. The plugin remembers what it wants from one to the next, as long as its window is open. The answer is one of:
+
+| | |
+| --- | --- |
+| `{"request": {...}}` | `addresses` that give the same thing: the program tries three at most, in any order, until one answers well. `method` is `GET`, `POST`, `PROPFIND`, `REPORT` or `SEARCH`; `headers` and `body` are optional. 50 at most for a question |
+| `{"items": [...]}` | what was found. Each one has an `id` for the plugin, a `name`, `details` shown at the right, and an `address` to play, on any server. With `"folder": true`, it is opened instead: its `id` is the `folder` of the next question |
+| `{"error": "why"}` | in English |
+
+The head of an answer is `{"status": 200, "headers": {}}`, with the names of the headers in lower case. Without a `status`, no server
+answered. The body has 4 MB at most. Redirections are not followed. A folder can be added with all those below: another copy of
+the plugin then lists them, one after the other.
+
+`source.json` is what the window has: `filters`, each one with an `id` and the identifiers of its `choices`, `sorted` by name or
+not; and a `link` to the page of the service, with a `name` and an `address`.
+
+`texts/en.json` has the words: `title`, `search` for the field of the text, without which there is none, and for each filter its `id`
+(what keeps everything) and `ID-CHOICE`. Each language of `translations` has the same file.
+
+In Rust, `code/source` does all this: a plugin implements `Source`.
+
 ## Visualizations
 
 `effects.json` lists the effects: an `id` that no other plugin has, a `name`, its translations in `names`, and a
@@ -108,7 +144,7 @@ time, colors and noise. `pictures` gives an effect up to four pictures (PNG or J
 
 ## Build
 
-`code/build.py` compiles the plugins of formats, with Rust, and gathers the licenses of what they contain. Then `build.py` needs
+`code/build.py` compiles the plugins of formats and sources, with Rust, and gathers the licenses of what they contain. Then `build.py` needs
 Python 3.11 or later, and nothing else. It checks the descriptions, then writes the packages and the
 catalog, which go in the same commit:
 
