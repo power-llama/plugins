@@ -7,4 +7,4 @@ version.workspace = true
 
 [dev-dependencies]
 # As in the program.
-wasmtime = { version = "52", default-features = false, features = ["cranelift", "parallel-compilation", "runtime", "std"] }
+wasmtime = { version = "48", default-features = false, features = ["cranelift", "parallel-compilation", "runtime", "std"] }
