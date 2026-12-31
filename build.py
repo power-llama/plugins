@@ -1,0 +1,173 @@
+#!/usr/bin/env python3
+"""Checks the plugins, their packages and the catalog.
+
+    ./build.py            says what is wrong or not up to date
+    ./build.py --write    writes the packages, and catalog.json
+
+It needs Python 3.11 or later, and nothing else.
+"""
+
+import argparse
+import hashlib
+import io
+import json
+import re
+import sys
+import zipfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+# The last version of the interface: INTERFACE, in src/plugins/package.rs of the program.
+INTERFACE = 1
+KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
+# As the program checks them.
+ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
+VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
+EXTENSION = re.compile(r"[a-z0-9]+")
+BYTES = re.compile(r"([0-9a-f]{2})+")
+# How much of a file the program reads to recognize it.
+START = 2048
+TEXTS = ["name", "description", "version", "license"]
+FIELDS = {"id", "kind", "interface", "formats", "offers", *TEXTS}
+
+
+def is_text(value):
+    return isinstance(value, str) and value.strip() == value != ""
+
+
+def is_number(value):
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def problems(plugin, folder):
+    """What is wrong in a description."""
+    if not isinstance(plugin, dict):
+        yield "it must be an object"
+        return
+    for field in sorted(plugin.keys() - FIELDS):
+        yield f"{field} is unknown"
+    if plugin.get("id") != folder or not ID.fullmatch(folder):
+        yield "id must be the name of the folder: lower case letters, digits and dashes"
+    if plugin.get("kind") not in KINDS:
+        yield f"kind must be one of {', '.join(KINDS)}"
+    for field in TEXTS:
+        if not is_text(plugin.get(field)):
+            yield f"{field} must be a text"
+    if not VERSION.fullmatch(str(plugin.get("version"))):
+        yield "version must be X.Y.Z"
+    interface = plugin.get("interface")
+    if not is_number(interface) or not 1 <= interface <= INTERFACE:
+        yield f"interface must be a number from 1 to {INTERFACE}"
+    offers = plugin.get("offers", [])
+    if not isinstance(offers, list) or not all(map(is_text, offers)):
+        yield "offers must be a list of names"
+    formats = plugin.get("formats", [])
+    if not isinstance(formats, list) or not all(isinstance(f, dict) for f in formats):
+        yield "formats must be a list of objects"
+        return
+    if (plugin.get("kind") == "formats") != bool(formats):
+        yield "formats is for the plugins of this kind, which need it"
+    for format in formats:
+        yield from format_problems(format)
+
+
+def format_problems(format):
+    name = format.get("name")
+    if not is_text(name):
+        yield "a format has no name"
+    extensions = format.get("extensions")
+    if not isinstance(extensions, list) or not extensions:
+        yield f"{name}: extensions must be a list"
+    elif not all(isinstance(e, str) and EXTENSION.fullmatch(e) for e in extensions):
+        yield f"{name}: extensions are in lower case, without a dot"
+    signatures = format.get("signatures", [])
+    if not isinstance(signatures, list) or not all(isinstance(s, dict) for s in signatures):
+        yield f"{name}: signatures must be a list of objects"
+        return
+    for signature in signatures:
+        at, data = signature.get("at"), signature.get("bytes")
+        if not isinstance(data, str) or not BYTES.fullmatch(data):
+            yield f"{name}: bytes must be in hexadecimal, in lower case"
+        elif not is_number(at) or at < 0 or at + len(data) // 2 > START:
+            yield f"{name}: a signature must be in the first {START} bytes"
+
+
+def pack(folder):
+    """The same files always give the same package, on every computer: no dates, and no compression."""
+    package = io.BytesIO()
+    with zipfile.ZipFile(package, "w", zipfile.ZIP_STORED) as archive:
+        paths = [path for path in folder.rglob("*") if path.is_file()]
+        names = {path.relative_to(folder).as_posix(): path for path in paths}
+        # The license of the repository, unless the plugin has its own.
+        names.setdefault("LICENSE", folder.parent.parent / "LICENSE")
+        for name in sorted(names):
+            entry = zipfile.ZipInfo(name)
+            entry.create_system = 3
+            entry.external_attr = 0o644 << 16
+            archive.writestr(entry, names[name].read_bytes())
+    return package.getvalue()
+
+
+def build(root, write):
+    """Returns what is wrong. Nothing is written then."""
+    errors, plugins, packages = [], [], {}
+    folders = sorted(path.parent for path in root.glob("plugins/*/plugin.json"))
+    for folder in folders:
+        name = folder.relative_to(root).as_posix()
+        try:
+            plugin = json.loads((folder / "plugin.json").read_text(encoding="utf-8"))
+        except ValueError as error:
+            errors.append(f"{name}: {error}")
+            continue
+        found = [f"{name}: {problem}" for problem in problems(plugin, folder.name)]
+        errors += found
+        if found:
+            continue
+        data = pack(folder)
+        file = f"{plugin['id']}-{plugin['version']}.zip"
+        packages[file] = data
+        plugins.append(plugin | {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
+
+    # Players may have this version: the change would not reach them.
+    catalog = root / "catalog.json"
+    old = json.loads(catalog.read_text(encoding="utf-8"))["plugins"] if catalog.exists() else []
+    published = {(plugin["id"], plugin["version"]): plugin["sha256"] for plugin in old}
+    for plugin in plugins:
+        before = published.get((plugin["id"], plugin["version"]), plugin["sha256"])
+        if before != plugin["sha256"]:
+            errors.append(f"plugins/{plugin['id']}: it changed, and needs a new version")
+    if errors:
+        return errors
+
+    folder = root / "packages"
+    text = json.dumps({"plugins": plugins}, ensure_ascii=False, indent=2) + "\n"
+    present = {path.name: path.read_bytes() for path in folder.glob("*.zip")}
+    if catalog.exists() and catalog.read_text(encoding="utf-8") == text and present == packages:
+        return []
+    if not write:
+        return ["the packages or the catalog are not up to date: run ./build.py --write"]
+    folder.mkdir(exist_ok=True)
+    for name in present.keys() - packages.keys():
+        (folder / name).unlink()
+    for name, data in packages.items():
+        (folder / name).write_bytes(data)
+    catalog.write_text(text, encoding="utf-8", newline="\n")
+    print("the packages and the catalog are written")
+    return []
+
+
+def main():
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument("--write", action="store_true")
+    errors = build(ROOT, parser.parse_args().write)
+    for error in errors:
+        print(error, file=sys.stderr)
+    if errors:
+        sys.exit(1)
+    print("all is right")
+
+
+if __name__ == "__main__":
+    main()
