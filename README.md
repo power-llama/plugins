@@ -8,6 +8,7 @@ that others add on demand: visualizations, formats, sources, effects and picture
 | [`midi`](plugins/midi) | MIDI files, with a sound bank |
 | [`modules`](plugins/modules) | the music of trackers: MOD, S3M, XM and IT |
 | [`radios`](plugins/radios) | Internet radios, from the directory Radio Browser |
+| [`sound-effects`](plugins/sound-effects) | a reverb and a compressor, applied to the sound |
 | [`speex`](plugins/speex) | Speex, a format for voices, in files and streams |
 | [`visualizations`](plugins/visualizations) | eight effects that follow the music |
 
@@ -19,7 +20,7 @@ everyone once it is stable.
 | | |
 | --- | --- |
 | `plugins/ID/` | a plugin: `plugin.json`, and its files. Its own `LICENSE` if it is not that of the repository |
-| `code/` | the Rust code of the plugins of formats and sources, with its tests: `check` runs what is in `plugins/` |
+| `code/` | the Rust code of the plugins of formats, sources and effects, with its tests: `check` runs what is in `plugins/` |
 | `packages/ID-VERSION.llama` | what players download: a zip file with a name of its own, that Power Llama installs when it opens it. Written by `build.py` |
 | `catalog.json` | the list that players read, with the size and the SHA-256 of each package. Written by `build.py` |
 
@@ -124,6 +125,31 @@ not; and a `link` to the page of the service, with a `name` and an `address`.
 
 In Rust, `code/source` does all this: a plugin implements `Source`.
 
+## Effects
+
+Effects change the sound, before the equalizer. The user chooses those that are applied, their order and their parameters.
+
+`effects.json` lists the `effects`: an `id`, and `parameters`. Each of these has an `id`, a `min`, a `max`, a `step`, a
+`default` and a `unit`, which may be left out. `texts/en.json` has the name of each effect under its `id`, and those of
+its parameters under `ID-PARAMETER`. Each language of `translations` has the same file. `offers` has the names of the
+effects, in the same order.
+
+`effects.wasm` follows the rules of the formats above. Each effect that is applied has a copy of its own, with its `memory`:
+
+| | |
+| --- | --- |
+| `power_start(effect: i32, rate: i32, channels: i32) -> place` | the first call. `effect` is its place in `effects.json`. Gives a place for 256 frames of `f32` samples, which never moves, or 0 if it has nothing to do with this sound |
+| `power_set(parameter: i32, value: f32)` | `parameter` is its place in `parameters`. All of them come before the first sound, then those that change |
+| `power_process(frames: i32)` | changes the samples that the program wrote there: one for each channel, then those of the next frame. 256 frames at most, and any number below |
+| `power_reset()` | what comes next is from elsewhere in the file: forget the sound |
+
+Another rate or number of channels starts another copy. This runs while the sound plays, a few milliseconds before it is
+heard: `power_process` must always take about the same time, and not allocate. An effect that fails, gives something that is
+not a number, or takes more than half of the time of the sound is turned off, and the user is told. Beware of
+numbers that are too small to be heard, at the end of an echo: processors are very slow with them.
+
+In Rust, `code/effect` does all this: an effect implements `Effect`.
+
 ## Visualizations
 
 `effects.json` lists the effects: an `id` that no other plugin has, a `name`, its translations in `names`, and a
@@ -144,7 +170,7 @@ time, colors and noise. `pictures` gives an effect up to four pictures (PNG or J
 
 ## Build
 
-`code/build.py` compiles the plugins of formats and sources, with Rust, and gathers the licenses of what they contain. Then `build.py` needs
+`code/build.py` compiles the plugins of formats, sources and effects, with Rust, and gathers the licenses of what they contain. Then `build.py` needs
 Python 3.11 or later, and nothing else. It checks the descriptions, then writes the packages and the
 catalog, which go in the same commit:
 

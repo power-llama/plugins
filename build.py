@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 # The last version of the interface: INTERFACE, in src/plugins/package.rs of the program.
-INTERFACE = 3
+INTERFACE = 4
 KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
 # As the program checks them.
 ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
@@ -28,13 +28,14 @@ TYPE = re.compile(r"[a-z]+/[a-z0-9.+-]+")
 # Also a variable in the shader.
 PICTURE = re.compile(r"[a-z][a-z0-9_]*")
 MOST_PICTURES = 4
+MOST_PARAMETERS = 32
 BYTES = re.compile(r"([0-9a-f]{2})+")
 # How much of a file the program reads to recognize it.
 START = 2048
 TEXTS = ["name", "description", "version", "license"]
 FIELDS = {"id", "kind", "interface", "formats", "offers", "servers", "translations", *TEXTS}
 # By kind: the file with the code, and the first version of the interface that has it.
-MODULES = {"formats": ("decoder.wasm", 2), "sources": ("source.wasm", 3)}
+MODULES = {"formats": ("decoder.wasm", 2), "sources": ("source.wasm", 3), "effects": ("effects.wasm", 4)}
 # `example.com`, or `*.example.com` for all that is below: never a whole domain such as `*.com`.
 SERVER = re.compile(r"(\*\.)?([a-z0-9-]+\.)+[a-z]{2,}")
 WORD = re.compile(r"[A-Za-z0-9-]+")
@@ -201,6 +202,43 @@ def source_problems(plugin, folder):
             yield f"texts/{language}.json: {sorted(some.keys() ^ english.keys())} are missing or unknown"
 
 
+def sound_problems(plugin, folder):
+    """What is wrong in the effects applied to the sound, and in their texts."""
+    try:
+        effects = json.loads((folder / "effects.json").read_text(encoding="utf-8"))["effects"]
+        words = [effect["id"] for effect in effects]
+        parameters = [(effect["id"], p) for effect in effects for p in effect.get("parameters", [])]
+        words += [f"{id}-{parameter['id']}" for id, parameter in parameters]
+        ranges = [[p[key] for key in ("min", "default", "max", "step")] for _, p in parameters]
+        units = [parameter.get("unit", "") for _, parameter in parameters]
+        texts = {
+            path.stem: json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((folder / "texts").glob("*.json"))
+        }
+        names = {language: [some[effect["id"]] for effect in effects] for language, some in texts.items()}
+        values = [text for some in texts.values() for text in some.values()]
+        offers = {language: some.get("offers") for language, some in plugin.get("translations", {}).items()}
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        yield f"effects.json or texts: {error!r}"
+        return
+    if not words or len(set(words)) < len(words) or not all(map(WORD.fullmatch, words)):
+        yield "effects.json: each effect and parameter needs an id of its own: letters, digits and dashes"
+    if any(len(effect.get("parameters", [])) > MOST_PARAMETERS for effect in effects):
+        yield f"effects.json: {MOST_PARAMETERS} parameters at most for an effect"
+    for low, default, high, step in ranges:
+        if not all(type(n) in (int, float) for n in (low, default, high, step)):
+            yield "effects.json: min, max, step and default must be numbers"
+        elif not (low < high and low <= default <= high and step > 0):
+            yield "effects.json: default must be from min to max, and step above 0"
+    if not all(isinstance(unit, str) for unit in units) or not all(map(is_text, values)):
+        yield "effects.json or texts: units and names must be texts"
+    if names != offers | {"en": plugin.get("offers")}:
+        yield "offers must be the names of the effects, in the same order and languages"
+    for language, some in texts.items():
+        if some.keys() != set(words):
+            yield f"texts/{language}.json: {sorted(some.keys() ^ set(words))} are missing or unknown"
+
+
 def pack(folder):
     """The same files always give the same package, on every computer: no dates, and no compression."""
     package = io.BytesIO()
@@ -233,6 +271,8 @@ def build(root, write):
             found = [f"{name}: {problem}" for problem in effect_problems(plugin, folder)]
         if not found and plugin["kind"] == "sources":
             found = [f"{name}: {problem}" for problem in source_problems(plugin, folder)]
+        if not found and plugin["kind"] == "effects":
+            found = [f"{name}: {problem}" for problem in sound_problems(plugin, folder)]
         if not found and plugin["kind"] in MODULES:
             found = [f"{name}: {problem}" for problem in code_problems(plugin, folder)]
         errors += found

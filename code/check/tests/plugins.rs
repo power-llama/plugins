@@ -13,7 +13,8 @@ impl Plugin {
     fn start(id: &str) -> Self {
         let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
         let engine = Engine::default();
-        let files = ["decoder.wasm", "source.wasm"].map(|file| plugins.join(id).join(file));
+        let files =
+            ["decoder.wasm", "source.wasm", "effects.wasm"].map(|file| plugins.join(id).join(file));
         let file = files.iter().find(|file| file.exists()).unwrap();
         let module = Module::from_file(&engine, file).unwrap();
         let mut store = Store::new(&engine, ());
@@ -152,4 +153,60 @@ fn finds_radios() {
         played.contains("https://de1.api.radio-browser.info/json/url/a-1"),
         "{played}"
     );
+}
+
+#[test]
+fn changes_the_sound() {
+    for effect in 0..2_u32 {
+        let mut plugin = Plugin::start("sound-effects");
+        let start = plugin
+            .instance
+            .get_typed_func(&mut plugin.store, "power_start");
+        let place: u32 = start
+            .unwrap()
+            .call(&mut plugin.store, (effect, 48000_u32, 2_u32))
+            .unwrap();
+        assert!(place > 0);
+        let set = plugin
+            .instance
+            .get_typed_func::<(u32, f32), ()>(&mut plugin.store, "power_set");
+        let set = set.unwrap();
+        for (number, value) in [
+            (0, if effect == 0 { 50.0 } else { -20.0 }),
+            (1, 10.0),
+            (2, 0.0),
+        ] {
+            set.call(&mut plugin.store, (number, value)).unwrap();
+        }
+        if effect == 0 {
+            set.call(&mut plugin.store, (2, 100.0)).unwrap();
+        }
+        let process = plugin
+            .instance
+            .get_typed_func::<u32, ()>(&mut plugin.store, "power_process");
+        let process = process.unwrap();
+        let memory = plugin
+            .instance
+            .get_memory(&mut plugin.store, "memory")
+            .unwrap();
+        let loud: Vec<u8> = [0.5_f32; 512]
+            .iter()
+            .flat_map(|s| s.to_le_bytes())
+            .collect();
+        for _ in 0..200 {
+            memory
+                .write(&mut plugin.store, place as usize, &loud)
+                .unwrap();
+            process.call(&mut plugin.store, 256).unwrap();
+        }
+        let mut changed = vec![0; loud.len()];
+        memory
+            .read(&plugin.store, place as usize, &mut changed)
+            .unwrap();
+        let peak = peak(&changed);
+        assert!(
+            peak > 0.01 && peak <= 1.0 && changed != loud,
+            "{effect}: {peak}"
+        );
+    }
 }

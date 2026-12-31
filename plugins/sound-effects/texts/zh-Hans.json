@@ -1,0 +1,10 @@
+{
+  "reverb": "混响",
+  "compressor": "压缩器",
+  "reverb-size": "房间大小",
+  "reverb-damping": "回声柔和度",
+  "reverb-mix": "回声",
+  "compressor-threshold": "阈值",
+  "compressor-ratio": "比率",
+  "compressor-gain": "增益"
+}

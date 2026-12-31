@@ -1,0 +1,10 @@
+{
+  "reverb": "Hall",
+  "compressor": "Kompressor",
+  "reverb-size": "Raumgröße",
+  "reverb-damping": "Weiches Echo",
+  "reverb-mix": "Echo",
+  "compressor-threshold": "Schwelle",
+  "compressor-ratio": "Verhältnis",
+  "compressor-gain": "Verstärkung"
+}
