@@ -1,5 +1,5 @@
 [workspace]
-members = ["check", "decoder", "effect", "midi", "modules", "radios", "sound-effects", "source", "speex"]
+members = ["check", "decoder", "effect", "midi", "modules", "radios", "sid", "sound-effects", "source", "speex"]
 resolver = "3"
 
 [workspace.package]
@@ -18,3 +18,7 @@ opt-level = 3
 # The program sees a failure, and stops the plugin.
 panic = "abort"
 strip = true
+
+[profile.dev.package.resid-rs]
+# Its counters are made to start again from zero.
+overflow-checks = false

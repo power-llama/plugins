@@ -100,6 +100,31 @@ fn plays_midi() {
 }
 
 #[test]
+fn plays_the_songs_of_a_file() {
+    let mut plugin = Plugin::start("sid");
+    let about = plugin.open("power_open", &fixture("steps.sid"));
+    assert!(
+        about.contains(r#""frames":null,"title":"Llama steps""#),
+        "{about}"
+    );
+    for (asked, number) in [(0, 2), (3, 3), (1, 1)] {
+        let song = String::from_utf8(plugin.call("power_song", asked)).unwrap();
+        let start = format!(r#"{{"number":{number},"count":3,"artist":"Llamelody""#);
+        assert!(song.starts_with(&start), "{song}");
+    }
+    let error = String::from_utf8(plugin.call("power_song", 4)).unwrap();
+    assert!(error.starts_with(r#"{"error":"#), "{error}");
+    let mut sound = Vec::new();
+    while sound.len() < 4 * 480_000 {
+        sound.append(&mut plugin.call("power_render", ()));
+    }
+    assert!((0.05..1.0).contains(&peak(&sound)));
+    // Three minutes further.
+    while plugin.number("power_seek", 9_120_000_u64) < 9_120_000 {}
+    assert!(peak(&plugin.call("power_render", ())) > 0.02);
+}
+
+#[test]
 fn plays_speex() {
     let file = fixture("sine.spx");
     // The first page has the first packet, and the last one the sound.

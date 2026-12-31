@@ -8,6 +8,7 @@ that others add on demand: visualizations, formats, sources, effects and picture
 | [`midi`](plugins/midi) | MIDI files, with a sound bank |
 | [`modules`](plugins/modules) | the music of trackers: MOD, S3M, XM and IT |
 | [`radios`](plugins/radios) | Internet radios, from the directory Radio Browser |
+| [`sid`](plugins/sid) | SID files, the music of the Commodore 64 |
 | [`sound-effects`](plugins/sound-effects) | a reverb and a compressor, applied to the sound |
 | [`speex`](plugins/speex) | Speex, a format for voices, in files and streams |
 | [`visualizations`](plugins/visualizations) | eight effects that follow the music |
@@ -76,6 +77,15 @@ size in bytes in the low half, which stay right until the next call.
 | `power_bank(place, size) -> answer` | only if it plays with a sound bank: takes one before the sound, and answers `{}` |
 | `power_render() -> answer` | the next samples: 32-bit floats, channel after channel, for about a thousand frames. None is the end |
 | `power_seek(frame: i64) -> i64` | gets closer to a frame, in a few milliseconds, and says where it is. The program calls it until it is there |
+
+A file may have several songs, which never end by themselves. Its plugin also exports, since the interface 5:
+
+| | |
+| --- | --- |
+| `power_song(number: i32) -> answer` | goes to the start of a song, from 1, or for 0 of the one that the file names. Answers its `number`, the `count` of the songs of the file, the `artist` and the `copyright`, in JSON |
+
+The program calls it just after `power_open`, and gives each song a line in the playlist. `frames` stays unknown: the program ends
+the songs after the durations that the user has.
 
 `power_open` answers `{"rate": 48000, "channels": 2}`, with what it knows of `frames` (the whole length), `title`, `samples` and
 `instruments` (lists of names), and `needs_bank`. Any answer in JSON can be `{"error": "why"}` instead.
@@ -183,4 +193,5 @@ The same files give the same package on every computer, which lets the CI check 
 
 ## License
 
-[MIT](LICENSE), like the program, unless a plugin says otherwise.
+[MIT](LICENSE), like the program, unless a plugin says otherwise: [`sid`](plugins/sid) is under the
+[GPL](plugins/sid/LICENSE), version 3 or later, as the emulation of the sound chip that it uses.
