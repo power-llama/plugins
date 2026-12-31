@@ -31,7 +31,8 @@ BYTES = re.compile(r"([0-9a-f]{2})+")
 # How much of a file the program reads to recognize it.
 START = 2048
 TEXTS = ["name", "description", "version", "license"]
-FIELDS = {"id", "kind", "interface", "formats", "offers", *TEXTS}
+FIELDS = {"id", "kind", "interface", "formats", "offers", "translations", *TEXTS}
+LANGUAGE = re.compile(r"[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?")
 
 
 def is_text(value):
@@ -64,6 +65,7 @@ def problems(plugin, folder):
     offers = plugin.get("offers", [])
     if not isinstance(offers, list) or not all(map(is_text, offers)):
         yield "offers must be a list of names"
+    yield from translation_problems(plugin.get("translations", {}), offers)
     formats = plugin.get("formats", [])
     if not isinstance(formats, list) or not all(isinstance(f, dict) for f in formats):
         yield "formats must be a list of objects"
@@ -72,6 +74,25 @@ def problems(plugin, folder):
         yield "formats is for the plugins of this kind, which need it"
     for format in formats:
         yield from format_problems(format)
+
+
+def translation_problems(translations, offers):
+    if not isinstance(translations, dict):
+        yield "translations must be an object"
+        return
+    for language, texts in translations.items():
+        if not LANGUAGE.fullmatch(language) or not isinstance(texts, dict):
+            yield f"translations: {language} must be the code of a language, with an object"
+            continue
+        if texts.keys() - {"name", "description", "offers"}:
+            yield f"translations: {language} has something unknown"
+        if not is_text(texts.get("name")) or not is_text(texts.get("description")):
+            yield f"translations: {language} needs a name and a description"
+        names = texts.get("offers", [])
+        if not isinstance(names, list) or not all(map(is_text, names)):
+            yield f"translations: the offers of {language} must be a list of names"
+        elif isinstance(offers, list) and len(names) != len(offers):
+            yield f"translations: {language} must have as many offers as in English"
 
 
 def format_problems(format):

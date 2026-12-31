@@ -61,6 +61,11 @@ class Build(unittest.TestCase):
         packages = [path.name for path in (self.root / "packages").iterdir()]
         self.assertEqual(packages, ["modules-1.0.1.llama"])
 
+    def test_takes_translations(self):
+        texts = {"name": "Modules", "description": "Musique de trackers"}
+        self.describe(translations={"fr": texts, "zh-Hans": texts})
+        self.assertEqual(build(self.root, True), [])
+
     def test_refuses_bad_descriptions(self):
         signature = [{"name": "It", "extensions": ["it"], "signatures": [{"at": 2047, "bytes": "0000"}]}]
         for changes in [
@@ -74,6 +79,9 @@ class Build(unittest.TestCase):
             {"formats": signature},
             {"kind": "effects"},
             {"surprise": 1},
+            {"translations": {"French": {"name": "Modules", "description": "Musique"}}},
+            {"translations": {"fr": {"name": "Modules"}}},
+            {"translations": {"fr": {"name": "Modules", "description": "Musique", "offers": ["Un"]}}},
         ]:
             self.describe(**changes)
             with self.subTest(changes):

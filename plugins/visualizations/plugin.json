@@ -3,7 +3,7 @@
   "kind": "visualizations",
   "name": "Visualizations",
   "description": "Eight effects that follow the music, in a window or in full screen.",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "interface": 1,
   "license": "MIT",
   "offers": [
@@ -15,5 +15,77 @@
     "Stars",
     "Ripples",
     "Sun"
-  ]
+  ],
+  "translations": {
+    "fr": {
+      "name": "Visualisations",
+      "description": "Huit effets qui suivent la musique, dans une fenêtre ou en plein écran.",
+      "offers": [
+        "Tunnel",
+        "Kaléidoscope",
+        "Plasma",
+        "Spirale",
+        "Flammes",
+        "Étoiles",
+        "Ondes",
+        "Soleil"
+      ]
+    },
+    "de": {
+      "name": "Visualisierungen",
+      "description": "Acht Effekte, die der Musik folgen, in einem Fenster oder im Vollbild.",
+      "offers": [
+        "Tunnel",
+        "Kaleidoskop",
+        "Plasma",
+        "Spirale",
+        "Flammen",
+        "Sterne",
+        "Wellen",
+        "Sonne"
+      ]
+    },
+    "es": {
+      "name": "Visualizaciones",
+      "description": "Ocho efectos que siguen la música, en una ventana o a pantalla completa.",
+      "offers": [
+        "Túnel",
+        "Caleidoscopio",
+        "Plasma",
+        "Espiral",
+        "Llamas",
+        "Estrellas",
+        "Ondas",
+        "Sol"
+      ]
+    },
+    "ja": {
+      "name": "ビジュアライゼーション",
+      "description": "音楽に合わせて動く 8 つのエフェクト。ウィンドウまたは全画面で表示します。",
+      "offers": [
+        "トンネル",
+        "万華鏡",
+        "プラズマ",
+        "らせん",
+        "炎",
+        "星",
+        "波紋",
+        "太陽"
+      ]
+    },
+    "zh-Hans": {
+      "name": "可视化",
+      "description": "八种随音乐变化的效果，可在窗口中或全屏显示。",
+      "offers": [
+        "隧道",
+        "万花筒",
+        "等离子",
+        "螺旋",
+        "火焰",
+        "星星",
+        "涟漪",
+        "太阳"
+      ]
+    }
+  }
 }
