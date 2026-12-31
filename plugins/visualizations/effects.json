@@ -1,0 +1,100 @@
+{
+  "effects": [
+    {
+      "id": "tunnel",
+      "name": "Tunnel",
+      "names": {
+        "de": "Tunnel",
+        "es": "Túnel",
+        "fr": "Tunnel",
+        "ja": "トンネル",
+        "zh-Hans": "隧道"
+      },
+      "shader": "tunnel.glsl"
+    },
+    {
+      "id": "kaleidoscope",
+      "name": "Kaleidoscope",
+      "names": {
+        "de": "Kaleidoskop",
+        "es": "Caleidoscopio",
+        "fr": "Kaléidoscope",
+        "ja": "万華鏡",
+        "zh-Hans": "万花筒"
+      },
+      "shader": "kaleidoscope.glsl"
+    },
+    {
+      "id": "plasma",
+      "name": "Plasma",
+      "names": {
+        "de": "Plasma",
+        "es": "Plasma",
+        "fr": "Plasma",
+        "ja": "プラズマ",
+        "zh-Hans": "等离子"
+      },
+      "shader": "plasma.glsl"
+    },
+    {
+      "id": "spiral",
+      "name": "Spiral",
+      "names": {
+        "de": "Spirale",
+        "es": "Espiral",
+        "fr": "Spirale",
+        "ja": "らせん",
+        "zh-Hans": "螺旋"
+      },
+      "shader": "spiral.glsl"
+    },
+    {
+      "id": "flames",
+      "name": "Flames",
+      "names": {
+        "de": "Flammen",
+        "es": "Llamas",
+        "fr": "Flammes",
+        "ja": "炎",
+        "zh-Hans": "火焰"
+      },
+      "shader": "flames.glsl"
+    },
+    {
+      "id": "stars",
+      "name": "Stars",
+      "names": {
+        "de": "Sterne",
+        "es": "Estrellas",
+        "fr": "Étoiles",
+        "ja": "星",
+        "zh-Hans": "星星"
+      },
+      "shader": "stars.glsl"
+    },
+    {
+      "id": "ripples",
+      "name": "Ripples",
+      "names": {
+        "de": "Wellen",
+        "es": "Ondas",
+        "fr": "Ondes",
+        "ja": "波紋",
+        "zh-Hans": "涟漪"
+      },
+      "shader": "ripples.glsl"
+    },
+    {
+      "id": "sun",
+      "name": "Sun",
+      "names": {
+        "de": "Sonne",
+        "es": "Sol",
+        "fr": "Soleil",
+        "ja": "太陽",
+        "zh-Hans": "太阳"
+      },
+      "shader": "sun.glsl"
+    }
+  ]
+}

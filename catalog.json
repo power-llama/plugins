@@ -1,3 +1,25 @@
 {
-  "plugins": []
+  "plugins": [
+    {
+      "id": "visualizations",
+      "kind": "visualizations",
+      "name": "Visualizations",
+      "description": "Eight effects that follow the music, in a window or in full screen.",
+      "version": "1.0.0",
+      "interface": 1,
+      "license": "MIT",
+      "offers": [
+        "Tunnel",
+        "Kaleidoscope",
+        "Plasma",
+        "Spiral",
+        "Flames",
+        "Stars",
+        "Ripples",
+        "Sun"
+      ],
+      "size": 11806,
+      "sha256": "58afd7b768a1cfac0ae5aa1b50d21195d9ca988960f2e7da718abe295053d007"
+    }
+  ]
 }

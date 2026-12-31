@@ -46,7 +46,7 @@ class Build(unittest.TestCase):
         self.assertEqual(build(self.root, True), [])
         self.assertEqual(build(self.root, False), [])
         [entry] = self.catalog()
-        path = self.root / "packages" / "modules-1.0.0.zip"
+        path = self.root / "packages" / "modules-1.0.0.llama"
         self.assertEqual(entry["size"], path.stat().st_size)
         self.assertEqual(entry["formats"], PLUGIN["formats"])
         with zipfile.ZipFile(path) as archive:
@@ -59,7 +59,7 @@ class Build(unittest.TestCase):
         self.describe(version="1.0.1")
         self.assertEqual(build(self.root, True), [])
         packages = [path.name for path in (self.root / "packages").iterdir()]
-        self.assertEqual(packages, ["modules-1.0.1.zip"])
+        self.assertEqual(packages, ["modules-1.0.1.llama"])
 
     def test_refuses_bad_descriptions(self):
         signature = [{"name": "It", "extensions": ["it"], "signatures": [{"at": 2047, "bytes": "0000"}]}]
@@ -79,6 +79,26 @@ class Build(unittest.TestCase):
             with self.subTest(changes):
                 self.assertNotEqual(build(self.root, True), [])
         self.assertFalse((self.root / "catalog.json").exists())
+
+    def test_checks_effects(self):
+        effect = {"id": "sun", "name": "Sun", "names": {"fr": "Soleil"}, "shader": "sun.glsl"}
+        self.describe(kind="visualizations", formats=[], offers=["Sun"])
+        (self.folder / "sun.glsl").write_text("")
+        for effects, right in [
+            (None, False),
+            ([effect], True),
+            ([effect, effect], False),
+            ([effect | {"name": "Moon"}], False),
+            ([effect | {"shader": "moon.glsl"}], False),
+            ([effect | {"pictures": {"llama": "missing.png"}}], False),
+            ([effect | {"pictures": {"Not a name": "sun.glsl"}}], False),
+            ([effect | {"id": "../sun"}], False),
+        ]:
+            if effects:
+                (self.folder / "effects.json").write_text(json.dumps({"effects": effects}))
+            with self.subTest(effects):
+                (self.root / "catalog.json").unlink(missing_ok=True)
+                self.assertEqual(build(self.root, True) == [], right)
 
 
 if __name__ == "__main__":
