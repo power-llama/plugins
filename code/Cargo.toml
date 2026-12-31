@@ -1,5 +1,5 @@
 [workspace]
-members = ["check", "decoder", "midi", "modules", "speex"]
+members = ["check", "decoder", "midi", "modules", "radios", "source", "speex"]
 resolver = "3"
 
 [workspace.package]

@@ -81,6 +81,7 @@ class Build(unittest.TestCase):
             {"formats": [{"name": "It", "extensions": [".IT"]}]},
             {"formats": signature},
             {"kind": "effects"},
+            {"servers": ["example.com"]},
             {"surprise": 1},
             {"translations": {"French": {"name": "Modules", "description": "Musique"}}},
             {"translations": {"fr": {"name": "Modules"}}},
@@ -110,6 +111,38 @@ class Build(unittest.TestCase):
             with self.subTest(effects):
                 (self.root / "catalog.json").unlink(missing_ok=True)
                 self.assertEqual(build(self.root, True) == [], right)
+
+    def test_checks_sources(self):
+        right = {"kind": "sources", "interface": 3, "formats": [], "servers": ["*.example.com"]}
+        french = {"fr": {"name": "Musique", "description": "Des sons"}}
+        layout = {"filters": [{"id": "genre", "choices": ["pop"]}]}
+        texts = {"title": "Music", "genre": "All genres", "genre-pop": "Pop"}
+        (self.folder / "source.wasm").write_bytes(b"\0asm")
+        (self.folder / "texts").mkdir()
+        for changes, window, english, translated, is_right in [
+            ({}, layout, texts, None, True),
+            ({}, layout, texts | {"search": "Name:"}, None, True),
+            ({"translations": french}, layout, texts, texts, True),
+            ({"translations": french}, layout, texts, None, False),
+            ({"translations": french}, layout, texts, {"title": "Musique"}, False),
+            ({}, layout, {"title": "Music"}, None, False),
+            ({}, layout, texts | {"more": "More"}, None, False),
+            ({}, {"link": {"name": "Page", "address": "http://a"}}, {"title": "Music"}, None, False),
+            ({}, {"filters": [{"id": "../genre", "choices": []}]}, texts, None, False),
+            ({"interface": 2}, layout, texts, None, False),
+            ({"servers": []}, layout, texts, None, False),
+            ({"servers": ["*.com"]}, layout, texts, None, False),
+            ({"servers": ["https://example.com"]}, layout, texts, None, False),
+        ]:
+            self.describe(**right | changes)
+            (self.folder / "source.json").write_text(json.dumps(window))
+            (self.folder / "texts" / "en.json").write_text(json.dumps(english))
+            (self.folder / "texts" / "fr.json").unlink(missing_ok=True)
+            if translated:
+                (self.folder / "texts" / "fr.json").write_text(json.dumps(translated))
+            with self.subTest(changes=changes, window=window, english=english):
+                (self.root / "catalog.json").unlink(missing_ok=True)
+                self.assertEqual(build(self.root, True) == [], is_right)
 
 
 if __name__ == "__main__":

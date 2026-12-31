@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 # The last version of the interface: INTERFACE, in src/plugins/package.rs of the program.
-INTERFACE = 2
+INTERFACE = 3
 KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
 # As the program checks them.
 ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
@@ -32,7 +32,12 @@ BYTES = re.compile(r"([0-9a-f]{2})+")
 # How much of a file the program reads to recognize it.
 START = 2048
 TEXTS = ["name", "description", "version", "license"]
-FIELDS = {"id", "kind", "interface", "formats", "offers", "translations", *TEXTS}
+FIELDS = {"id", "kind", "interface", "formats", "offers", "servers", "translations", *TEXTS}
+# By kind: the file with the code, and the first version of the interface that has it.
+MODULES = {"formats": ("decoder.wasm", 2), "sources": ("source.wasm", 3)}
+# `example.com`, or `*.example.com` for all that is below: never a whole domain such as `*.com`.
+SERVER = re.compile(r"(\*\.)?([a-z0-9-]+\.)+[a-z]{2,}")
+WORD = re.compile(r"[A-Za-z0-9-]+")
 LANGUAGE = re.compile(r"[a-z]{2,3}(-[A-Z][a-z]{3})?(-[A-Z]{2})?")
 
 
@@ -67,6 +72,11 @@ def problems(plugin, folder):
     if not isinstance(offers, list) or not all(map(is_text, offers)):
         yield "offers must be a list of names"
     yield from translation_problems(plugin.get("translations", {}), offers)
+    servers = plugin.get("servers", [])
+    if not isinstance(servers, list) or not all(isinstance(s, str) and SERVER.fullmatch(s) for s in servers):
+        yield "servers must be a list of names, such as example.com or *.example.com"
+    elif (plugin.get("kind") == "sources") != bool(servers):
+        yield "servers is for the plugins of sources, which need it"
     formats = plugin.get("formats", [])
     if not isinstance(formats, list) or not all(isinstance(f, dict) for f in formats):
         yield "formats must be a list of objects"
@@ -148,12 +158,47 @@ def effect_problems(plugin, folder):
 
 
 def code_problems(plugin, folder):
-    """What is wrong in the code of a plugin of formats."""
-    module = folder / "decoder.wasm"
+    """What is wrong in the code of a plugin."""
+    name, interface = MODULES[plugin["kind"]]
+    module = folder / name
     if not module.is_file() or not module.read_bytes().startswith(b"\0asm"):
-        yield "decoder.wasm is missing: run code/build.py"
-    if plugin["interface"] < 2:
-        yield "plugins of formats need the interface 2"
+        yield f"{name} is missing: run code/build.py"
+    if plugin["interface"] < interface:
+        yield f"plugins of {plugin['kind']} need the interface {interface}"
+
+
+def source_problems(plugin, folder):
+    """What is wrong in the window of a source, and in its texts."""
+    try:
+        layout = json.loads((folder / "source.json").read_text(encoding="utf-8"))
+        filters = {f["id"]: f["choices"] for f in layout.get("filters", [])}
+        texts = {
+            path.stem: json.loads(path.read_text(encoding="utf-8"))
+            for path in sorted((folder / "texts").glob("*.json"))
+        }
+        words = [*filters, *(choice for choices in filters.values() for choice in choices)]
+        link = layout.get("link", {"name": "", "address": "https://"})
+        is_page = isinstance(link["name"], str) and link["address"].startswith("https://")
+        english = texts["en"]
+        values = [text for some in texts.values() for text in some.values()]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        yield f"source.json or texts: {error!r}"
+        return
+    if not all(isinstance(word, str) and WORD.fullmatch(word) for word in words):
+        yield "source.json: filters and choices are letters, digits and dashes"
+        return
+    if not is_page:
+        yield "source.json: the address of the link must start with https"
+    wanted = {"title", *filters, *(f"{id}-{choice}" for id in filters for choice in filters[id])}
+    if english.keys() - {"search"} != wanted:
+        yield f"texts/en.json: {sorted((english.keys() - {'search'}) ^ wanted)} are missing or unknown"
+    if not all(map(is_text, values)):
+        yield "texts: they must be texts"
+    if texts.keys() - {"en"} != plugin.get("translations", {}).keys():
+        yield "texts: it needs the same languages as the translations of plugin.json"
+    for language, some in texts.items():
+        if some.keys() != english.keys():
+            yield f"texts/{language}.json: {sorted(some.keys() ^ english.keys())} are missing or unknown"
 
 
 def pack(folder):
@@ -186,7 +231,9 @@ def build(root, write):
         found = [f"{name}: {problem}" for problem in problems(plugin, folder.name)]
         if not found and plugin["kind"] == "visualizations":
             found = [f"{name}: {problem}" for problem in effect_problems(plugin, folder)]
-        if not found and plugin["kind"] == "formats":
+        if not found and plugin["kind"] == "sources":
+            found = [f"{name}: {problem}" for problem in source_problems(plugin, folder)]
+        if not found and plugin["kind"] in MODULES:
             found = [f"{name}: {problem}" for problem in code_problems(plugin, folder)]
         errors += found
         if found:
