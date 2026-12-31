@@ -18,7 +18,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 # The last version of the interface: INTERFACE, in src/plugins/package.rs of the program.
-INTERFACE = 4
+INTERFACE = 5
 KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
 # As the program checks them.
 ID = re.compile(r"[a-z][a-z0-9-]{0,39}")

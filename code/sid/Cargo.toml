@@ -1,0 +1,15 @@
+[package]
+name = "sid"
+edition.workspace = true
+# That of resid-rs.
+license = "GPL-3.0-or-later"
+publish.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+decoder = { path = "../decoder" }
+mos6510 = "0.1"
+resid-rs = "1.1"

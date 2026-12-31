@@ -38,6 +38,22 @@ pub trait Decoder: Sized {
     fn seek(&mut self, frame: u64) -> u64;
 }
 
+/// One of the songs of a file, that never ends by itself: the user, or a list of durations, says when.
+#[derive(Debug, Default, Clone, PartialEq)]
+pub struct Song {
+    /// From 1.
+    pub number: u32,
+    /// How many the file has.
+    pub count: u32,
+    pub artist: String,
+    pub copyright: String,
+}
+
+pub trait Songs: Decoder {
+    /// Goes to the start of a song. 0: the one that the file names.
+    fn choose(&mut self, number: u32) -> Result<Song, String>;
+}
+
 /// The sound of Ogg files, of which the program reads the packets.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Stream {
@@ -129,6 +145,18 @@ impl About {
     }
 }
 
+impl Song {
+    pub fn json(&self) -> String {
+        format!(
+            "{{\"number\":{},\"count\":{},\"artist\":{},\"copyright\":{}}}",
+            self.number,
+            self.count,
+            quoted(&self.artist),
+            quoted(&self.copyright),
+        )
+    }
+}
+
 impl Stream {
     pub fn json(&self) -> String {
         format!(
@@ -138,10 +166,11 @@ impl Stream {
     }
 }
 
-/// The functions of a plugin that plays files with this `Decoder`. A text after it: it takes a sound bank.
+/// The functions of a plugin that plays files with this `Decoder`. A text after it: it takes a sound bank. After a
+/// semicolon: it is also `Songs`.
 #[macro_export]
 macro_rules! play_files {
-    ($decoder:ty $(, $bank:literal)?) => {
+    ($decoder:ty $(, $bank:literal)? $(; $songs:literal)?) => {
         #[cfg(target_arch = "wasm32")]
         mod exports {
             use super::*;
@@ -181,6 +210,16 @@ macro_rules! play_files {
                 let data = unsafe { $crate::take(place, size) };
                 let result = with(|decoder| $crate::Decoder::bank(decoder, data));
                 let text = result.map_or_else(|error| $crate::error(&error), |()| "{}".to_owned());
+                $crate::answer_text(&text)
+            }
+            )?
+
+            $(
+            #[doc = $songs]
+            #[unsafe(no_mangle)]
+            extern "C" fn power_song(number: u32) -> u64 {
+                let song = with(|decoder| $crate::Songs::choose(decoder, number));
+                let text = song.map_or_else(|error| $crate::error(&error), |song| song.json());
                 $crate::answer_text(&text)
             }
             )?
@@ -263,6 +302,14 @@ mod tests {
         let expected = "{\"rate\":48000,\"channels\":2,\"frames\":null,\"title\":\"\",\
                         \"samples\":[\"a\",\"\"],\"instruments\":[],\"needs_bank\":false}";
         assert_eq!(about.json(), expected);
+        let song = Song {
+            number: 2,
+            count: 3,
+            artist: "a".to_owned(),
+            ..Song::default()
+        };
+        let expected = "{\"number\":2,\"count\":3,\"artist\":\"a\",\"copyright\":\"\"}";
+        assert_eq!(song.json(), expected);
     }
 
     #[test]
