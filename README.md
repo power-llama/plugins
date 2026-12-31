@@ -50,6 +50,7 @@ are promises to the versions already installed.
 | `interface` | the first version of the interface that suits the plugin (`INTERFACE`, in `src/plugins/package.rs` of the program). Older programs do not install it |
 | `formats` | for this kind only: what it plays. `signatures` are bytes, in hexadecimal, at a place of the first 2048 bytes of a file; one is enough. They win over the extension |
 | `offers` | for the other kinds: the names of what it brings |
+| `translations` | by code of a language, such as `fr` or `zh-Hans`: its `name`, `description` and `offers`. The others see English |
 
 ## Visualizations
 
