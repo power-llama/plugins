@@ -1,0 +1,116 @@
+//! WebAssembly fails where other systems let mistakes pass, such as in the memory.
+
+use std::path::Path;
+
+use wasmtime::{Engine, Instance, Module, Store, WasmParams};
+
+struct Plugin {
+    store: Store<()>,
+    instance: Instance,
+}
+
+impl Plugin {
+    fn start(id: &str) -> Self {
+        let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
+        let engine = Engine::default();
+        let module = Module::from_file(&engine, plugins.join(id).join("decoder.wasm")).unwrap();
+        let mut store = Store::new(&engine, ());
+        let instance = Instance::new(&mut store, &module, &[]).unwrap();
+        Self { store, instance }
+    }
+
+    fn give(&mut self, data: &[u8]) -> (u32, u32) {
+        let size = data.len() as u32;
+        let alloc = self.instance.get_typed_func(&mut self.store, "power_alloc");
+        let place: u32 = alloc.unwrap().call(&mut self.store, size).unwrap();
+        let memory = self.instance.get_memory(&mut self.store, "memory").unwrap();
+        memory.write(&mut self.store, place as usize, data).unwrap();
+        (place, size)
+    }
+
+    fn call<P: WasmParams>(&mut self, function: &str, parameters: P) -> Vec<u8> {
+        let answer = self.number(function, parameters);
+        let (place, size) = ((answer >> 32) as usize, answer as u32 as usize);
+        let memory = self.instance.get_memory(&mut self.store, "memory").unwrap();
+        memory.data(&self.store)[place..place + size].to_vec()
+    }
+
+    fn number<P: WasmParams>(&mut self, function: &str, parameters: P) -> u64 {
+        let function = self.instance.get_typed_func(&mut self.store, function);
+        function.unwrap().call(&mut self.store, parameters).unwrap()
+    }
+
+    fn open(&mut self, function: &str, data: &[u8]) -> String {
+        let place = self.give(data);
+        String::from_utf8(self.call(function, place)).unwrap()
+    }
+}
+
+fn fixture(name: &str) -> Vec<u8> {
+    let folder = Path::new(env!("CARGO_MANIFEST_DIR")).join("../fixtures");
+    std::fs::read(folder.join(name)).unwrap()
+}
+
+fn peak(sound: &[u8]) -> f32 {
+    let (samples, _) = sound.as_chunks();
+    let samples = samples.iter().map(|bytes| f32::from_le_bytes(*bytes));
+    samples.fold(0.0, |max, sample| max.max(sample.abs()))
+}
+
+/// Plays all of it, then again from ten seconds.
+fn play(plugin: &mut Plugin, frames: u64) {
+    for start in [0, 480_000] {
+        while plugin.number("power_seek", start) < start {}
+        let (mut time, mut loudest) = (start, 0.0_f32);
+        while time < frames {
+            let sound = plugin.call("power_render", ());
+            assert!(!sound.is_empty(), "it ends at {time}, not {frames}");
+            time += sound.len() as u64 / 8;
+            loudest = loudest.max(peak(&sound));
+        }
+        assert!((0.02..1.0).contains(&loudest), "{loudest}");
+    }
+}
+
+#[test]
+fn plays_modules() {
+    for name in ["steps.mod", "steps.s3m", "steps.xm", "steps.it"] {
+        let mut plugin = Plugin::start("modules");
+        let about = plugin.open("power_open", &fixture(name));
+        assert!(
+            about.contains(r#""frames":788160,"title":"Llama steps""#),
+            "{about}"
+        );
+        play(&mut plugin, 788_160);
+        let error = plugin.open("power_open", b"llama");
+        assert!(error.starts_with(r#"{"error":"#), "{error}");
+    }
+}
+
+#[test]
+fn plays_midi() {
+    let mut plugin = Plugin::start("midi");
+    let about = plugin.open("power_open", &fixture("steps.mid"));
+    assert!(about.contains(r#""frames":1053000"#) && about.contains(r#""needs_bank":true"#));
+    assert_eq!(plugin.open("power_bank", &fixture("steps.sf2")), "{}");
+    play(&mut plugin, 1_053_000);
+}
+
+#[test]
+fn plays_speex() {
+    let file = fixture("sine.spx");
+    // The first page has the first packet, and the last one the sound.
+    let mut plugin = Plugin::start("speex");
+    let about = plugin.open("power_packets", &file[28..28 + usize::from(file[27])]);
+    assert!(about.contains(r#""channels":2"#), "{about}");
+    let page = file.windows(4).rposition(|bytes| bytes == b"OggS").unwrap();
+    let count = usize::from(file[page + 26]);
+    let mut at = page + 27 + count;
+    let mut loudest = 0.0_f32;
+    for &length in &file[page + 27..page + 27 + count] {
+        let place = plugin.give(&file[at..at + usize::from(length)]);
+        loudest = loudest.max(peak(&plugin.call("power_decode", place)));
+        at += usize::from(length);
+    }
+    assert!((0.05..0.3).contains(&loudest), "{loudest}");
+}

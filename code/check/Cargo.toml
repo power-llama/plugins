@@ -1,0 +1,10 @@
+[package]
+name = "check"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[dev-dependencies]
+# As in the program.
+wasmtime = { version = "48", default-features = false, features = ["cranelift", "parallel-compilation", "runtime", "std"] }

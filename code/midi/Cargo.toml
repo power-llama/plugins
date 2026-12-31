@@ -1,0 +1,13 @@
+[package]
+name = "midi"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+decoder = { path = "../decoder" }
+rustysynth = "1.3"

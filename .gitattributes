@@ -1,2 +1,4 @@
 * text=auto eol=lf
 *.llama binary
+*.wasm binary
+code/fixtures/* binary

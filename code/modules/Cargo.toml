@@ -1,0 +1,13 @@
+[package]
+name = "modules"
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+version.workspace = true
+
+[lib]
+crate-type = ["cdylib", "rlib"]
+
+[dependencies]
+decoder = { path = "../decoder" }
+mpt = "0.2"

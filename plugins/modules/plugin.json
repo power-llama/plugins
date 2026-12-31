@@ -1,0 +1,72 @@
+{
+  "id": "modules",
+  "kind": "formats",
+  "name": "Tracker modules",
+  "description": "Plays the music of trackers: sounds, and the notes that play them. The file info shows the names of the sounds, where many authors wrote messages.",
+  "version": "1.0.0",
+  "interface": 2,
+  "license": "MIT",
+  "formats": [
+    {
+      "name": "MOD",
+      "extensions": [
+        "mod"
+      ],
+      "types": [
+        "audio/x-mod"
+      ],
+      "signatures": []
+    },
+    {
+      "name": "Scream Tracker 3",
+      "extensions": [
+        "s3m"
+      ],
+      "types": [
+        "audio/x-s3m"
+      ],
+      "signatures": [
+        {
+          "at": 44,
+          "bytes": "5343524d"
+        }
+      ]
+    },
+    {
+      "name": "FastTracker 2",
+      "extensions": [
+        "xm"
+      ],
+      "types": [
+        "audio/x-xm"
+      ],
+      "signatures": [
+        {
+          "at": 0,
+          "bytes": "457874656e646564204d6f64756c653a20"
+        }
+      ]
+    },
+    {
+      "name": "Impulse Tracker",
+      "extensions": [
+        "it"
+      ],
+      "types": [
+        "audio/x-it"
+      ],
+      "signatures": [
+        {
+          "at": 0,
+          "bytes": "494d504d"
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "fr": {
+      "name": "Modules de trackers",
+      "description": "Joue la musique des trackers : des sons, et les notes qui les jouent. Les infos du fichier montrent les noms des sons, où beaucoup d'auteurs ont écrit des messages."
+    }
+  }
+}

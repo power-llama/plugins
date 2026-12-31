@@ -16,3 +16,12 @@ jobs:
       - uses: actions/checkout@v7
       - run: python3 test_build.py
       - run: python3 build.py
+      - name: Check the code
+        working-directory: code
+        run: |
+          rustup toolchain install
+          cargo fmt --check
+          cargo clippy --locked --all-targets -- -D warnings
+          cargo test --locked
+      # What is published comes from this code.
+      - run: python3 code/build.py --check
