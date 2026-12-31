@@ -24,6 +24,9 @@ KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
 ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 EXTENSION = re.compile(r"[a-z0-9]+")
+# Also a variable in the shader.
+PICTURE = re.compile(r"[a-z][a-z0-9_]*")
+MOST_PICTURES = 4
 BYTES = re.compile(r"([0-9a-f]{2})+")
 # How much of a file the program reads to recognize it.
 START = 2048
@@ -92,6 +95,33 @@ def format_problems(format):
             yield f"{name}: a signature must be in the first {START} bytes"
 
 
+def effect_problems(plugin, folder):
+    """What is wrong in the effects of a plugin of visualizations."""
+    try:
+        effects = json.loads((folder / "effects.json").read_text(encoding="utf-8"))["effects"]
+        ids = [effect["id"] for effect in effects]
+        names = [effect["name"] for effect in effects]
+        shaders = [effect["shader"] for effect in effects]
+        pictures = [effect.get("pictures", {}) for effect in effects]
+        translations = [effect.get("names", {}) for effect in effects]
+        files = shaders + [file for some in pictures for file in some.values()]
+        missing = [file for file in files if not (folder / file).is_file()]
+    except (OSError, ValueError, KeyError, TypeError, AttributeError) as error:
+        yield f"effects.json: {error!r}"
+        return
+    if not ids or len(set(ids)) < len(ids) or not all(ID.fullmatch(id) for id in ids):
+        yield "effects.json: each effect needs an id of its own"
+    if names != plugin.get("offers"):
+        yield "offers must be the names of the effects, in the same order"
+    if not all(is_text(name) for some in translations for name in some.values()):
+        yield "effects.json: names must be texts"
+    for file in missing:
+        yield f"{file} is missing"
+    for some in pictures:
+        if len(some) > MOST_PICTURES or not all(map(PICTURE.fullmatch, some)):
+            yield f"effects.json: {MOST_PICTURES} pictures at most, named as variables"
+
+
 def pack(folder):
     """The same files always give the same package, on every computer: no dates, and no compression."""
     package = io.BytesIO()
@@ -120,11 +150,13 @@ def build(root, write):
             errors.append(f"{name}: {error}")
             continue
         found = [f"{name}: {problem}" for problem in problems(plugin, folder.name)]
+        if not found and plugin["kind"] == "visualizations":
+            found = [f"{name}: {problem}" for problem in effect_problems(plugin, folder)]
         errors += found
         if found:
             continue
         data = pack(folder)
-        file = f"{plugin['id']}-{plugin['version']}.zip"
+        file = f"{plugin['id']}-{plugin['version']}.llama"
         packages[file] = data
         plugins.append(plugin | {"size": len(data), "sha256": hashlib.sha256(data).hexdigest()})
 
@@ -141,7 +173,7 @@ def build(root, write):
 
     folder = root / "packages"
     text = json.dumps({"plugins": plugins}, ensure_ascii=False, indent=2) + "\n"
-    present = {path.name: path.read_bytes() for path in folder.glob("*.zip")}
+    present = {path.name: path.read_bytes() for path in folder.glob("*.llama")}
     if catalog.exists() and catalog.read_text(encoding="utf-8") == text and present == packages:
         return []
     if not write:
