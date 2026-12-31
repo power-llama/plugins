@@ -1,6 +1,163 @@
 {
   "plugins": [
     {
+      "id": "midi",
+      "kind": "formats",
+      "name": "MIDI",
+      "description": "Plays notes with the instruments of a sound bank: that of the system, or a .sf2 file chosen in the preferences.",
+      "version": "1.0.0",
+      "interface": 2,
+      "license": "MIT",
+      "formats": [
+        {
+          "name": "MIDI",
+          "extensions": [
+            "mid",
+            "midi",
+            "kar"
+          ],
+          "types": [
+            "audio/midi"
+          ],
+          "signatures": [
+            {
+              "at": 0,
+              "bytes": "4d546864"
+            }
+          ]
+        },
+        {
+          "name": "RIFF MIDI",
+          "extensions": [
+            "rmi"
+          ],
+          "types": [],
+          "signatures": [
+            {
+              "at": 8,
+              "bytes": "524d4944"
+            }
+          ]
+        }
+      ],
+      "translations": {
+        "fr": {
+          "name": "MIDI",
+          "description": "Joue des notes avec les instruments d'une banque de sons : celle du système, ou un fichier .sf2 choisi dans les préférences."
+        }
+      },
+      "size": 166481,
+      "sha256": "00f0b4147af7b6ab9cb79e24601acbe7675c21c09d02481fdd027e568548f1f3"
+    },
+    {
+      "id": "modules",
+      "kind": "formats",
+      "name": "Tracker modules",
+      "description": "Plays the music of trackers: sounds, and the notes that play them. The file info shows the names of the sounds, where many authors wrote messages.",
+      "version": "1.0.0",
+      "interface": 2,
+      "license": "MIT",
+      "formats": [
+        {
+          "name": "MOD",
+          "extensions": [
+            "mod"
+          ],
+          "types": [
+            "audio/x-mod"
+          ],
+          "signatures": []
+        },
+        {
+          "name": "Scream Tracker 3",
+          "extensions": [
+            "s3m"
+          ],
+          "types": [
+            "audio/x-s3m"
+          ],
+          "signatures": [
+            {
+              "at": 44,
+              "bytes": "5343524d"
+            }
+          ]
+        },
+        {
+          "name": "FastTracker 2",
+          "extensions": [
+            "xm"
+          ],
+          "types": [
+            "audio/x-xm"
+          ],
+          "signatures": [
+            {
+              "at": 0,
+              "bytes": "457874656e646564204d6f64756c653a20"
+            }
+          ]
+        },
+        {
+          "name": "Impulse Tracker",
+          "extensions": [
+            "it"
+          ],
+          "types": [
+            "audio/x-it"
+          ],
+          "signatures": [
+            {
+              "at": 0,
+              "bytes": "494d504d"
+            }
+          ]
+        }
+      ],
+      "translations": {
+        "fr": {
+          "name": "Modules de trackers",
+          "description": "Joue la musique des trackers : des sons, et les notes qui les jouent. Les infos du fichier montrent les noms des sons, où beaucoup d'auteurs ont écrit des messages."
+        }
+      },
+      "size": 301057,
+      "sha256": "499b9cbb7142be8a9099cce6d0cffdc5ec735be60522524c43559d1296a322db"
+    },
+    {
+      "id": "speex",
+      "kind": "formats",
+      "name": "Speex",
+      "description": "Plays a format made for voices, that Opus replaced: old recordings and radios.",
+      "version": "1.0.0",
+      "interface": 2,
+      "license": "MIT",
+      "formats": [
+        {
+          "name": "Speex",
+          "extensions": [
+            "spx"
+          ],
+          "types": [
+            "audio/x-speex+ogg"
+          ],
+          "signatures": [
+            {
+              "at": 28,
+              "bytes": "5370656578202020"
+            }
+          ]
+        }
+      ],
+      "translations": {
+        "fr": {
+          "name": "Speex",
+          "description": "Joue un format fait pour la voix, qu'Opus a remplacé : d'anciens enregistrements et des radios."
+        }
+      },
+      "size": 177272,
+      "sha256": "ee096eb95fffac36349229164729f019251ddc8014080b34f95e9526a9754fe4"
+    },
+    {
       "id": "visualizations",
       "kind": "visualizations",
       "name": "Visualizations",

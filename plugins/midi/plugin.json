@@ -1,0 +1,47 @@
+{
+  "id": "midi",
+  "kind": "formats",
+  "name": "MIDI",
+  "description": "Plays notes with the instruments of a sound bank: that of the system, or a .sf2 file chosen in the preferences.",
+  "version": "1.0.0",
+  "interface": 2,
+  "license": "MIT",
+  "formats": [
+    {
+      "name": "MIDI",
+      "extensions": [
+        "mid",
+        "midi",
+        "kar"
+      ],
+      "types": [
+        "audio/midi"
+      ],
+      "signatures": [
+        {
+          "at": 0,
+          "bytes": "4d546864"
+        }
+      ]
+    },
+    {
+      "name": "RIFF MIDI",
+      "extensions": [
+        "rmi"
+      ],
+      "types": [],
+      "signatures": [
+        {
+          "at": 8,
+          "bytes": "524d4944"
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "fr": {
+      "name": "MIDI",
+      "description": "Joue des notes avec les instruments d'une banque de sons : celle du système, ou un fichier .sf2 choisi dans les préférences."
+    }
+  }
+}

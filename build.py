@@ -18,12 +18,13 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 # The last version of the interface: INTERFACE, in src/plugins/package.rs of the program.
-INTERFACE = 1
+INTERFACE = 2
 KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
 # As the program checks them.
 ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
 VERSION = re.compile(r"(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)")
 EXTENSION = re.compile(r"[a-z0-9]+")
+TYPE = re.compile(r"[a-z]+/[a-z0-9.+-]+")
 # Also a variable in the shader.
 PICTURE = re.compile(r"[a-z][a-z0-9_]*")
 MOST_PICTURES = 4
@@ -104,6 +105,9 @@ def format_problems(format):
         yield f"{name}: extensions must be a list"
     elif not all(isinstance(e, str) and EXTENSION.fullmatch(e) for e in extensions):
         yield f"{name}: extensions are in lower case, without a dot"
+    types = format.get("types", [])
+    if not isinstance(types, list) or not all(isinstance(t, str) and TYPE.fullmatch(t) for t in types):
+        yield f"{name}: types must be a list of MIME types"
     signatures = format.get("signatures", [])
     if not isinstance(signatures, list) or not all(isinstance(s, dict) for s in signatures):
         yield f"{name}: signatures must be a list of objects"
@@ -143,6 +147,15 @@ def effect_problems(plugin, folder):
             yield f"effects.json: {MOST_PICTURES} pictures at most, named as variables"
 
 
+def code_problems(plugin, folder):
+    """What is wrong in the code of a plugin of formats."""
+    module = folder / "decoder.wasm"
+    if not module.is_file() or not module.read_bytes().startswith(b"\0asm"):
+        yield "decoder.wasm is missing: run code/build.py"
+    if plugin["interface"] < 2:
+        yield "plugins of formats need the interface 2"
+
+
 def pack(folder):
     """The same files always give the same package, on every computer: no dates, and no compression."""
     package = io.BytesIO()
@@ -173,6 +186,8 @@ def build(root, write):
         found = [f"{name}: {problem}" for problem in problems(plugin, folder.name)]
         if not found and plugin["kind"] == "visualizations":
             found = [f"{name}: {problem}" for problem in effect_problems(plugin, folder)]
+        if not found and plugin["kind"] == "formats":
+            found = [f"{name}: {problem}" for problem in code_problems(plugin, folder)]
         errors += found
         if found:
             continue

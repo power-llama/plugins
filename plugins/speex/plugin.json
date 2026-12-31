@@ -1,0 +1,32 @@
+{
+  "id": "speex",
+  "kind": "formats",
+  "name": "Speex",
+  "description": "Plays a format made for voices, that Opus replaced: old recordings and radios.",
+  "version": "1.0.0",
+  "interface": 2,
+  "license": "MIT",
+  "formats": [
+    {
+      "name": "Speex",
+      "extensions": [
+        "spx"
+      ],
+      "types": [
+        "audio/x-speex+ogg"
+      ],
+      "signatures": [
+        {
+          "at": 28,
+          "bytes": "5370656578202020"
+        }
+      ]
+    }
+  ],
+  "translations": {
+    "fr": {
+      "name": "Speex",
+      "description": "Joue un format fait pour la voix, qu'Opus a remplacé : d'anciens enregistrements et des radios."
+    }
+  }
+}

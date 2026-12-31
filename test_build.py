@@ -12,7 +12,7 @@ PLUGIN = {
     "name": "Tracker modules",
     "description": "Plays the music of trackers.",
     "version": "1.0.0",
-    "interface": 1,
+    "interface": 2,
     "license": "MIT",
     "formats": [
         {
@@ -32,6 +32,7 @@ class Build(unittest.TestCase):
         (self.root / "LICENSE").write_text("free")
         self.folder = self.root / "plugins" / "modules"
         self.folder.mkdir(parents=True)
+        (self.folder / "decoder.wasm").write_bytes(b"\0asm")
         self.describe()
 
     def describe(self, **changes):
@@ -50,7 +51,7 @@ class Build(unittest.TestCase):
         self.assertEqual(entry["size"], path.stat().st_size)
         self.assertEqual(entry["formats"], PLUGIN["formats"])
         with zipfile.ZipFile(path) as archive:
-            self.assertEqual(archive.namelist(), ["LICENSE", "plugin.json"])
+            self.assertEqual(archive.namelist(), ["LICENSE", "decoder.wasm", "plugin.json"])
 
     def test_a_change_needs_a_version(self):
         build(self.root, True)
@@ -73,6 +74,8 @@ class Build(unittest.TestCase):
             {"kind": "smells"},
             {"version": "1.0"},
             {"interface": 99},
+            {"interface": 1},
+            {"formats": [{"name": "It", "extensions": ["it"], "types": ["audio"]}]},
             {"license": ""},
             {"formats": []},
             {"formats": [{"name": "It", "extensions": [".IT"]}]},
