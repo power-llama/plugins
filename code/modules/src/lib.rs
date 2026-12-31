@@ -8,8 +8,8 @@ use mpt::{Module, Player, RenderConfig};
 const BLOCK: usize = 1024;
 /// And on the way to another place.
 const STRIDE: u64 = 16 * BLOCK as u64;
-/// Longer modules play until they stop, with an unknown duration.
-const LONGEST: u64 = 3600 * RATE as u64;
+/// Longer modules play until they stop, with an unknown duration: finding their end would take too long.
+const LONGEST: u64 = 1800 * RATE as u64;
 
 pub struct Tune {
     module: Module,

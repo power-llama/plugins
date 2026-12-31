@@ -18,7 +18,7 @@ everyone once it is stable.
 | | |
 | --- | --- |
 | `plugins/ID/` | a plugin: `plugin.json`, and its files. Its own `LICENSE` if it is not that of the repository |
-| `code/` | the Rust code of the plugins of formats, with its tests |
+| `code/` | the Rust code of the plugins of formats, with its tests: `check` runs what is in `plugins/` |
 | `packages/ID-VERSION.llama` | what players download: a zip file with a name of its own, that Power Llama installs when it opens it. Written by `build.py` |
 | `catalog.json` | the list that players read, with the size and the SHA-256 of each package. Written by `build.py` |
 

@@ -46,8 +46,8 @@
           "description": "Joue des notes avec les instruments d'une banque de sons : celle du système, ou un fichier .sf2 choisi dans les préférences."
         }
       },
-      "size": 166481,
-      "sha256": "00f0b4147af7b6ab9cb79e24601acbe7675c21c09d02481fdd027e568548f1f3"
+      "size": 166459,
+      "sha256": "93d5dd471f1df6df8ca84deaad0c0d506429240a9d007a52364bf7eda32e991d"
     },
     {
       "id": "modules",
@@ -120,8 +120,8 @@
           "description": "Joue la musique des trackers : des sons, et les notes qui les jouent. Les infos du fichier montrent les noms des sons, où beaucoup d'auteurs ont écrit des messages."
         }
       },
-      "size": 301057,
-      "sha256": "499b9cbb7142be8a9099cce6d0cffdc5ec735be60522524c43559d1296a322db"
+      "size": 301034,
+      "sha256": "7b945a1d498d75d35b25fbd694e26bc45930b1fd15ca093f52a27ec0e0d107b4"
     },
     {
       "id": "speex",
@@ -154,8 +154,8 @@
           "description": "Joue un format fait pour la voix, qu'Opus a remplacé : d'anciens enregistrements et des radios."
         }
       },
-      "size": 177272,
-      "sha256": "ee096eb95fffac36349229164729f019251ddc8014080b34f95e9526a9754fe4"
+      "size": 177250,
+      "sha256": "69956c948080f08f0b2dfb0ccd24c8db1ada8a0dad49d0fe9cb6c7ef03d72b41"
     },
     {
       "id": "visualizations",

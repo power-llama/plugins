@@ -59,7 +59,7 @@ pub trait Packets: Sized {
 
 /// A place for the program to write `size` bytes.
 pub fn alloc(size: usize) -> *mut u8 {
-    let bytes = vec![0; size].into_boxed_slice();
+    let bytes: Box<[u8]> = vec![0; size].into();
     Box::into_raw(bytes).cast()
 }
 
