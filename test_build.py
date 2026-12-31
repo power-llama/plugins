@@ -112,6 +112,27 @@ class Build(unittest.TestCase):
                 (self.root / "catalog.json").unlink(missing_ok=True)
                 self.assertEqual(build(self.root, True) == [], right)
 
+    def test_checks_effects(self):
+        right = {"kind": "effects", "interface": 4, "formats": [], "offers": ["Echo"]}
+        self.describe(**right)
+        parameter = {"id": "size", "min": 0, "max": 10, "step": 1, "default": 5}
+        (self.folder / "texts").mkdir()
+        (self.folder / "effects.wasm").write_bytes(b"\0asm")
+
+        def write(changes={}, name="Echo"):
+            effects = {"effects": [{"id": "echo", "parameters": [parameter | changes]}]}
+            (self.folder / "effects.json").write_text(json.dumps(effects))
+            texts = {"echo": name, "echo-size": "Size"}
+            (self.folder / "texts" / "en.json").write_text(json.dumps(texts))
+
+        write()
+        self.assertEqual(build(self.root, True), [])
+        for changes in [{"default": 11}, {"step": 0}, {"min": "a"}, {"id": "a b"}, {"id": "other"}]:
+            write(changes)
+            self.assertNotEqual(build(self.root, True), [], changes)
+        write(name="Other")
+        self.assertNotEqual(build(self.root, True), [])
+
     def test_checks_sources(self):
         right = {"kind": "sources", "interface": 3, "formats": [], "servers": ["*.example.com"]}
         french = {"fr": {"name": "Musique", "description": "Des sons"}}

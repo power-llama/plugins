@@ -1,0 +1,10 @@
+{
+  "reverb": "Reverberación",
+  "compressor": "Compresor",
+  "reverb-size": "Tamaño de la sala",
+  "reverb-damping": "Ecos suaves",
+  "reverb-mix": "Ecos",
+  "compressor-threshold": "Umbral",
+  "compressor-ratio": "Relación",
+  "compressor-gain": "Ganancia"
+}

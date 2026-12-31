@@ -1,0 +1,10 @@
+{
+  "reverb": "リバーブ",
+  "compressor": "コンプレッサー",
+  "reverb-size": "部屋の広さ",
+  "reverb-damping": "響きの柔らかさ",
+  "reverb-mix": "響き",
+  "compressor-threshold": "しきい値",
+  "compressor-ratio": "レシオ",
+  "compressor-gain": "ゲイン"
+}

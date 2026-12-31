@@ -1,0 +1,10 @@
+{
+  "reverb": "Reverb",
+  "compressor": "Compressor",
+  "reverb-size": "Size of the room",
+  "reverb-damping": "Soft echoes",
+  "reverb-mix": "Echoes",
+  "compressor-threshold": "Threshold",
+  "compressor-ratio": "Ratio",
+  "compressor-gain": "Gain"
+}

@@ -1,0 +1,55 @@
+{
+  "id": "sound-effects",
+  "kind": "effects",
+  "name": "Sound effects",
+  "description": "Changes the sound of all that plays: a reverb, for the echoes of a room, and a compressor, to hear what is quiet without being deafened by the rest.",
+  "version": "1.0.0",
+  "interface": 4,
+  "license": "MIT",
+  "offers": [
+    "Reverb",
+    "Compressor"
+  ],
+  "translations": {
+    "fr": {
+      "name": "Effets sonores",
+      "description": "Change le son de tout ce qui est lu : une réverbération, pour l'écho d'une salle, et un compresseur, pour entendre ce qui est faible sans être assourdi par le reste.",
+      "offers": [
+        "Réverbération",
+        "Compresseur"
+      ]
+    },
+    "de": {
+      "name": "Klangeffekte",
+      "description": "Verändert den Klang von allem, was läuft: ein Hall für das Echo eines Raums und ein Kompressor, um Leises zu hören, ohne dass der Rest zu laut wird.",
+      "offers": [
+        "Hall",
+        "Kompressor"
+      ]
+    },
+    "es": {
+      "name": "Efectos de sonido",
+      "description": "Cambia el sonido de todo lo que se reproduce: una reverberación, para el eco de una sala, y un compresor, para oír lo que suena bajo sin que el resto ensordezca.",
+      "offers": [
+        "Reverberación",
+        "Compresor"
+      ]
+    },
+    "ja": {
+      "name": "サウンドエフェクト",
+      "description": "再生するすべての音を変化させます。部屋の響きを加えるリバーブと、大きな音を抑えて小さな音を聞きやすくするコンプレッサーです。",
+      "offers": [
+        "リバーブ",
+        "コンプレッサー"
+      ]
+    },
+    "zh-Hans": {
+      "name": "音效",
+      "description": "改变所有播放内容的声音：混响带来房间的回声，压缩器让您听清较轻的声音，而不会被其余部分震到。",
+      "offers": [
+        "混响",
+        "压缩器"
+      ]
+    }
+  }
+}
