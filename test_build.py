@@ -1,4 +1,5 @@
 import json
+import struct
 import tempfile
 import unittest
 import zipfile
@@ -132,6 +133,23 @@ class Build(unittest.TestCase):
             self.assertNotEqual(build(self.root, True), [], changes)
         write(name="Other")
         self.assertNotEqual(build(self.root, True), [])
+
+    def test_checks_pictures(self):
+        self.describe(kind="pictures", interface=6, formats=[])
+        (self.folder / "pictures.wasm").write_bytes(b"\0asm")
+        self.assertNotEqual(build(self.root, True), [])
+
+        def write(width, height):
+            comment = b"\xff\xfe\x00\x04hi"
+            frame = b"\xff\xc0\x00\x11\x08" + struct.pack(">HH", height, width) + bytes(12)
+            (self.folder / "1.jpg").write_bytes(b"\xff\xd8" + comment + frame)
+
+        write(1280, 720)
+        self.assertEqual(build(self.root, True), [])
+        write(1672, 941)
+        self.assertIn("1.jpg must be", build(self.root, True)[0])
+        (self.folder / "1.jpg").write_bytes(b"llama")
+        self.assertIn("1.jpg must be", build(self.root, True)[0])
 
     def test_checks_sources(self):
         right = {"kind": "sources", "interface": 3, "formats": [], "servers": ["*.example.com"]}

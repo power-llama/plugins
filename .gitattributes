@@ -2,3 +2,4 @@
 *.llama binary
 *.wasm binary
 code/fixtures/* binary
+*.jpg binary

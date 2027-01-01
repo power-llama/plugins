@@ -13,8 +13,13 @@ impl Plugin {
     fn start(id: &str) -> Self {
         let plugins = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../plugins");
         let engine = Engine::default();
-        let files =
-            ["decoder.wasm", "source.wasm", "effects.wasm"].map(|file| plugins.join(id).join(file));
+        let files = [
+            "decoder.wasm",
+            "source.wasm",
+            "effects.wasm",
+            "pictures.wasm",
+        ]
+        .map(|file| plugins.join(id).join(file));
         let file = files.iter().find(|file| file.exists()).unwrap();
         let module = Module::from_file(&engine, file).unwrap();
         let mut store = Store::new(&engine, ());
@@ -233,5 +238,22 @@ fn changes_the_sound() {
             peak > 0.01 && peak <= 1.0 && changed != loud,
             "{effect}: {peak}"
         );
+    }
+}
+
+#[test]
+fn chooses_llamas() {
+    let mut plugin = Plugin::start("llamas");
+    for (date, zone, chance, picture) in [
+        ("2026-12-18", "Europe/Paris", 0, "\"christmas.jpg\""),
+        ("2026-12-31", "Europe/Paris", 1, "\"christmas.jpg\""),
+        ("2027-01-01", "Europe/Paris", 1, "\"1.jpg\""),
+        ("2027-01-01", "Europe/Paris", 0, "null"),
+    ] {
+        let question = format!(
+            r#"{{"date":"{date}","time":"12:00:00","language":"fr","locale":"fr-FR","zone":"{zone}","chance":{chance}}}"#
+        );
+        let answer = plugin.open("power_picture", question.as_bytes());
+        assert_eq!(answer, format!(r#"{{"picture":{picture}}}"#));
     }
 }
