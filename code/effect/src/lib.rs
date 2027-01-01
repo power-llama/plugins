@@ -1,4 +1,4 @@
-//! What a plugin of effects gives to the program: the functions that it calls. See `README.md` for what each
+//! What a plugin of effects gives to the program: the functions that it calls. See `docs/api.md` for what each
 //! one does.
 
 /// The most frames that are given at once.
