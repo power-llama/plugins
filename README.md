@@ -5,6 +5,7 @@ that others add on demand: visualizations, formats, sources, effects and picture
 
 | Plugin | |
 | --- | --- |
+| [`llamas`](plugins/llamas) | more llamas for the splash screen, some of them for holidays |
 | [`midi`](plugins/midi) | MIDI files, with a sound bank |
 | [`modules`](plugins/modules) | the music of trackers: MOD, S3M, XM and IT |
 | [`radios`](plugins/radios) | Internet radios, from the directory Radio Browser |
@@ -21,7 +22,7 @@ everyone once it is stable.
 | | |
 | --- | --- |
 | `plugins/ID/` | a plugin: `plugin.json`, and its files. Its own `LICENSE` if it is not that of the repository |
-| `code/` | the Rust code of the plugins of formats, sources and effects, with its tests: `check` runs what is in `plugins/` |
+| `code/` | the Rust code of the plugins of formats, sources, effects and pictures, with its tests: `check` runs what is in `plugins/` |
 | `packages/ID-VERSION.llama` | what players download: a zip file with a name of its own, that Power Llama installs when it opens it. Written by `build.py` |
 | `catalog.json` | the list that players read, with the size and the SHA-256 of each package. Written by `build.py` |
 
@@ -160,6 +161,40 @@ numbers that are too small to be heard, at the end of an echo: processors are ve
 
 In Rust, `code/effect` does all this: an effect implements `Effect`.
 
+## Pictures
+
+They take the place of the llama of the program on the splash screen. The plugin chooses one at each start, and the program only
+shows it: what happens on which day, and where, is in the plugin.
+
+`pictures.wasm` follows the rules of the formats above, with half a second to answer. It exports its `memory`, `power_alloc`, and:
+
+| | |
+| --- | --- |
+| `power_picture(place, size) -> answer` | takes the moment, in JSON, and answers `{"picture": "1.jpg"}`, a file of the plugin, or `{"picture": null}` for the llama of the program |
+
+The moment is:
+
+| | |
+| --- | --- |
+| `date`, `time` | `2026-12-24` and `18:30:00`, where the user is |
+| `language` | that of the interface, such as `fr` or `zh-Hans` |
+| `locale` | that of the system, with its country, such as `en-US` or `en-GB`. It may have a script, as `zh-Hans-CN`, or be `null` |
+| `zone` | the time zone, such as `Europe/Paris`, or `null`. It tells the hemisphere |
+| `chance` | a number from 0 to 4294967295, another one each time, to draw at random |
+
+Pictures are JPEG files of 1280 x 720 pixels. The name and the version of the program are written over the bottom left corner. Any
+error, or a picture that cannot be read, shows the llama of the program.
+
+### Adding a llama
+
+In `plugins/llamas`, with a new version in `plugin.json`:
+
+- an ordinary one is the next number, such as `2.jpg`. Count it in `ORDINARY`, in `code/llamas/src/lib.rs`. They are all drawn at
+  random, with that of the program;
+- a special one has the name of its event, such as `christmas.jpg`, and a line in `EVENTS`, in the same file: its days, both
+  included, its hemisphere and its locales, if they matter. It is always shown then, and never otherwise. When two events fall on
+  the same day, one of them is drawn.
+
 ## Visualizations
 
 `effects.json` lists the effects: an `id` that no other plugin has, a `name`, its translations in `names`, and a
@@ -180,7 +215,7 @@ time, colors and noise. `pictures` gives an effect up to four pictures (PNG or J
 
 ## Build
 
-`code/build.py` compiles the plugins of formats, sources and effects, with Rust, and gathers the licenses of what they contain. Then `build.py` needs
+`code/build.py` compiles the plugins of formats, sources, effects and pictures, with Rust, and gathers the licenses of what they contain. Then `build.py` needs
 Python 3.11 or later, and nothing else. It checks the descriptions, then writes the packages and the
 catalog, which go in the same commit:
 

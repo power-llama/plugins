@@ -12,13 +12,14 @@ import hashlib
 import io
 import json
 import re
+import struct
 import sys
 import zipfile
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 # The last version of the interface: INTERFACE, in src/plugins/package.rs of the program.
-INTERFACE = 5
+INTERFACE = 6
 KINDS = ["visualizations", "formats", "sources", "effects", "pictures"]
 # As the program checks them.
 ID = re.compile(r"[a-z][a-z0-9-]{0,39}")
@@ -29,13 +30,16 @@ TYPE = re.compile(r"[a-z]+/[a-z0-9.+-]+")
 PICTURE = re.compile(r"[a-z][a-z0-9_]*")
 MOST_PICTURES = 4
 MOST_PARAMETERS = 32
+# Width and height of a picture of the splash screen.
+SPLASH = (1280, 720)
 BYTES = re.compile(r"([0-9a-f]{2})+")
 # How much of a file the program reads to recognize it.
 START = 2048
 TEXTS = ["name", "description", "version", "license"]
 FIELDS = {"id", "kind", "interface", "formats", "offers", "servers", "translations", *TEXTS}
 # By kind: the file with the code, and the first version of the interface that has it.
-MODULES = {"formats": ("decoder.wasm", 2), "sources": ("source.wasm", 3), "effects": ("effects.wasm", 4)}
+MODULES = {"formats": ("decoder.wasm", 2), "sources": ("source.wasm", 3), "effects": ("effects.wasm", 4),
+           "pictures": ("pictures.wasm", 6)}
 # `example.com`, or `*.example.com` for all that is below: never a whole domain such as `*.com`.
 SERVER = re.compile(r"(\*\.)?([a-z0-9-]+\.)+[a-z]{2,}")
 WORD = re.compile(r"[A-Za-z0-9-]+")
@@ -239,6 +243,29 @@ def sound_problems(plugin, folder):
             yield f"texts/{language}.json: {sorted(some.keys() ^ set(words))} are missing or unknown"
 
 
+def jpeg_size(data):
+    """Width and height, or None when it is not a JPEG."""
+    at = 2
+    while data[:2] == b"\xff\xd8" and at + 9 <= len(data) and data[at] == 0xFF:
+        mark = data[at + 1]
+        # The start of the picture, apart from three other marks in the same range.
+        if 0xC0 <= mark <= 0xCF and mark not in (0xC4, 0xC8, 0xCC):
+            height, width = struct.unpack(">HH", data[at + 5 : at + 9])
+            return width, height
+        at += 2 + int.from_bytes(data[at + 2 : at + 4])
+    return None
+
+
+def picture_problems(folder):
+    """What is wrong in the pictures of the splash screen."""
+    pictures = sorted(folder.glob("*.jpg"))
+    if not pictures:
+        yield "it has no picture"
+    for picture in pictures:
+        if jpeg_size(picture.read_bytes()) != SPLASH:
+            yield f"{picture.name} must be a JPEG of {SPLASH[0]} x {SPLASH[1]} pixels"
+
+
 def pack(folder):
     """The same files always give the same package, on every computer: no dates, and no compression."""
     package = io.BytesIO()
@@ -273,6 +300,8 @@ def build(root, write):
             found = [f"{name}: {problem}" for problem in source_problems(plugin, folder)]
         if not found and plugin["kind"] == "effects":
             found = [f"{name}: {problem}" for problem in sound_problems(plugin, folder)]
+        if not found and plugin["kind"] == "pictures":
+            found = [f"{name}: {problem}" for problem in picture_problems(folder)]
         if not found and plugin["kind"] in MODULES:
             found = [f"{name}: {problem}" for problem in code_problems(plugin, folder)]
         errors += found

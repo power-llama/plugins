@@ -1,6 +1,39 @@
 {
   "plugins": [
     {
+      "id": "llamas",
+      "kind": "pictures",
+      "name": "Llamas of the splash screen",
+      "description": "Another llama at each start. Some holidays have their own, depending on the country and the hemisphere.",
+      "version": "1.0.0",
+      "interface": 6,
+      "license": "MIT",
+      "translations": {
+        "fr": {
+          "name": "Lamas de l'écran de démarrage",
+          "description": "Un lama différent à chaque lancement. Certains jours de fête ont le leur, selon le pays et l'hémisphère."
+        },
+        "de": {
+          "name": "Lamas des Startbildschirms",
+          "description": "Bei jedem Start ein anderes Lama. Manche Festtage haben ihr eigenes, je nach Land und Erdhalbkugel."
+        },
+        "es": {
+          "name": "Llamas de la pantalla de inicio",
+          "description": "Una llama distinta en cada inicio. Algunos días de fiesta tienen la suya, según el país y el hemisferio."
+        },
+        "ja": {
+          "name": "起動画面のラマ",
+          "description": "起動するたびに違うラマが表示されます。国や半球に応じて、祝日などには特別なラマが登場します。"
+        },
+        "zh-Hans": {
+          "name": "启动画面的美洲驼",
+          "description": "每次启动显示不同的美洲驼。某些节日有专属的美洲驼，因国家和半球而异。"
+        }
+      },
+      "size": 753229,
+      "sha256": "3ffabd6a7f342d772a5207befffc3f47fc535bb1bde6535f29adbe9c09a949d9"
+    },
+    {
       "id": "midi",
       "kind": "formats",
       "name": "MIDI",

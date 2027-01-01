@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Compiles the plugins of formats, sources and effects, and puts the result with the licenses of what it contains in `plugins/`.
+"""Compiles the plugins of formats, sources, effects and pictures, and puts the result with the licenses of what it contains in `plugins/`.
 
-    code/build.py            writes plugins/ID/decoder.wasm, source.wasm or effects.wasm, and NOTICES.txt
+    code/build.py            writes plugins/ID/decoder.wasm, source.wasm, effects.wasm or pictures.wasm, and NOTICES.txt
     code/build.py --check    says whether those that are there come from this code
 
 It needs Rust, installed with rustup, and Python 3.11 or later. The same code gives the same files on every
@@ -21,7 +21,8 @@ TARGET = "wasm32-unknown-unknown"
 LICENSE = re.compile(r"(licen[cs]e|copying|notice)", re.I)
 LINE = "=" * 80
 # By kind: the file with the code.
-MODULES = {"formats": "decoder.wasm", "sources": "source.wasm", "effects": "effects.wasm"}
+MODULES = {"formats": "decoder.wasm", "sources": "source.wasm", "effects": "effects.wasm",
+           "pictures": "pictures.wasm"}
 
 
 def run(*command, **options):
