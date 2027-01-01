@@ -1,0 +1,10 @@
+{
+  "id": "my-effect",
+  "kind": "effects",
+  "name": "My effect",
+  "description": "Changes the volume.",
+  "version": "1.0.0",
+  "interface": 4,
+  "license": "MIT",
+  "offers": ["Volume"]
+}

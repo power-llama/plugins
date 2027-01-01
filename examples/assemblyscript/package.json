@@ -1,0 +1,12 @@
+{
+  "name": "my-effect",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "asc assembly/index.ts --outFile plugin/effects.wasm --optimize --use abort="
+  },
+  "devDependencies": {
+    "assemblyscript": "^0.28.21"
+  }
+}

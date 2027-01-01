@@ -1,5 +1,5 @@
 //! What a plugin of formats gives to the program: the functions that it calls, and the texts and sounds that
-//! they answer. See `README.md` for what each one does.
+//! they answer. See `docs/api.md` for what each one does.
 
 use std::cell::RefCell;
 

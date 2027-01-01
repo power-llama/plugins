@@ -1,5 +1,5 @@
 //! What a plugin of sources gives to the program: the functions that it calls, and what they answer. See
-//! `README.md` for what each one does.
+//! `docs/api.md` for what each one does.
 
 use std::collections::BTreeMap;
 
